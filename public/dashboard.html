@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dawakhana Pharmacy — Inventory & Expiry Tracking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="appContent">
+    <header class="navbar">
+      <div class="nav-inner">
+        <a href="#top" class="brand">
+          <img src="dawakhana-logo.png" alt="Dawakhana Pharmacy" class="nav-logo" />
+          <span>Dawakhana <strong>Pharmacy</strong></span>
+        </a>
+
+        <nav class="nav-links">
+          <a href="#sec-kpis">Health %</a>
+          <a href="#sec-pos">POS Dispense</a>
+          <a href="#sec-receive">Receive Batch</a>
+          <a href="#sec-charts">Charts</a>
+          <a href="#sec-stock">FEFO Stock</a>
+          <a href="#sec-audit">Alerts & Logs</a>
+        </nav>
+
+        <div class="nav-right">
+          <div id="activeUserBadge" class="user-badge">
+            <strong id="activeUserName">—</strong>
+            <span id="activeUserRole">—</span>
+          </div>
+          <span id="dbStatus" class="db-pill checking">Connecting...</span>
+          <button id="refreshBtn" class="btn-outline-sm">Sync</button>
+          <button id="logoutBtn" class="btn-logout-sm">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="page-wrap">
+      <!-- Hero Section -->
+      <section class="hero-stage reveal-on-scroll">
+        <div class="hero-center">
+          <img src="dawakhana-logo.png" alt="Dawakhana Pharmacy Logo" class="hero-logo" />
+          <span class="hero-kicker">DAWAKHANA PHARMACY • INVENTORY & EXPIRY GUARD</span>
+          <h1>
+            Your pathway to <span class="accent-word">safe stock</span> begins here
+          </h1>
+          <p>
+            FEFO batch prioritization, atomic POS dispensing, and automated expiry guards
+            under full staff accountability.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#sec-pos" class="btn-pill-dark">Dispense Medicine</a>
+            <a href="#sec-stock" class="btn-pill-outline">Inspect FEFO Stock</a>
+          </div>
+
+          <div class="hero-filter-bar">
+            <input type="text" id="globalSearch" class="search-field" placeholder="Search medicine, SKU, or batch #..." />
+            <select id="statusFilter" class="filter-field">
+              <option value="ALL">All Statuses</option>
+              <option value="VALID">Valid Only</option>
+              <option value="NEAR EXPIRY">Near Expiry (≤30d)</option>
+              <option value="EXPIRED">Expired Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bottle-card bottle-left" aria-hidden="true">
+          <div class="bottle-cap"></div>
+          <div class="bottle-body emerald-bottle">
+            <span class="bottle-brand">Dawakhana</span>
+            <span class="bottle-sub">FEFO Guard</span>
+            <strong id="heroValidPct">100%</strong>
+            <small>VALID BATCHES</small>
+          </div>
+        </div>
+
+        <div class="bottle-card bottle-right" aria-hidden="true">
+          <div class="bottle-cap"></div>
+          <div class="bottle-body slate-bottle">
+            <span class="bottle-brand">Dawakhana</span>
+            <span class="bottle-sub">Expiry Shield</span>
+            <strong id="heroValBadge">$0</strong>
+            <small>ACTIVE VALUE</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 1: Percentage & Health KPIs -->
+      <section id="sec-kpis" class="section-gap reveal-on-scroll">
+        <div class="sec-title">
+          <span class="sec-num">01 • REAL-TIME RATIOS</span>
+          <h2>Inventory Health & Percentage Overview</h2>
+          <p>Live percentages tracking batch safety, near-expiry exposure, reorder coverage, and stock value.</p>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="card kpi-item reveal-on-scroll">
+            <div class="kpi-top">
+              <span>Stock Health Score</span>
+              <strong id="kpiHealthBadge" class="chip ok">0%</strong>
+            </div>
+            <div class="kpi-value" id="kpiHealthPct">0%</div>
+            <div class="bar-bg"><div id="barHealth" class="bar-fill ok" style="width: 0%"></div></div>
+            <p id="kpiActiveBatchesSub">0 of 0 stocked batches safe</p>
+          </article>
+
+          <article class="card kpi-item reveal-on-scroll">
+            <div class="kpi-top">
+              <span>Near-Expiry Risk (≤30d)</span>
+              <strong id="kpiNearBadge" class="chip warn">0%</strong>
+            </div>
+            <div class="kpi-value" id="kpiNearExpiry">0 Batches</div>
+            <div class="bar-bg"><div id="barNear" class="bar-fill warn" style="width: 0%"></div></div>
+            <p id="kpiNearSub">0% of active units expiring soon</p>
+          </article>
+
+          <article class="card kpi-item reveal-on-scroll">
+            <div class="kpi-top">
+              <span>Reorder Coverage</span>
+              <strong id="kpiReorderBadge" class="chip alert">0 Alerts</strong>
+            </div>
+            <div class="kpi-value" id="kpiCoveragePct">100%</div>
+            <div class="bar-bg"><div id="barCoverage" class="bar-fill alert" style="width: 100%"></div></div>
+            <p id="kpiReorderSub">Medicines meeting safety threshold</p>
+          </article>
+
+          <article class="card kpi-item reveal-on-scroll">
+            <div class="kpi-top">
+              <span>Active Stock Valuation</span>
+              <strong id="kpiSafeValBadge" class="chip emerald">100% Safe</strong>
+            </div>
+            <div class="kpi-value" id="kpiStockValue">$0.00</div>
+            <div class="bar-bg"><div id="barValue" class="bar-fill emerald" style="width: 100%"></div></div>
+            <p id="kpiAtRiskVal">$0.00 in near-expiry window</p>
+          </article>
+        </div>
+      </section>
+<!-- Role & System Governance Policy -->
+        <section id="role-policy-box" class="section-gap">
+          <div class="sec-title">
+            <span class="sec-num">POLICY & RBAC</span>
+            <h2>Operational Governance & Access Policy</h2>
+            <p>Active session permissions and automated database safety rules.</p>
+          </div>
+          <div class="card policy-card">
+            <div class="policy-header">
+              <strong>Active Staff Role</strong>
+              <span id="active-role-badge" class="role-pill">Authenticated Staff</span>
+            </div>
+            <ul id="role-policy-list" class="policy-list"></ul>
+          </div>
+        </section>
+      <!-- Section 2: POS Dispense -->
+      <section id="sec-pos" class="section-gap reveal-on-scroll">
+        <div class="sec-title">
+          <span class="sec-num">02 • POINT OF SALE</span>
+          <h2>Atomic POS Dispensing</h2>
+          <p>Dispenses earliest-expiring valid stock first and logs the sale under <strong id="posAccountableUser">your account</strong>.</p>
+        </div>
+
+        <div class="card reveal-on-scroll">
+          <form id="saleForm" class="pos-grid">
+            <div class="pos-left">
+              <div class="field">
+                <label>Dispensing Operator (Authenticated)</label>
+                <input type="text" id="posOperatorDisplay" readonly />
+              </div>
+
+              <div class="field">
+                <label for="saleBatch">Select Batch (FEFO Earliest Expiry First)</label>
+                <select id="saleBatch" required></select>
+              </div>
+
+              <div class="two-col">
+                <div class="field">
+                  <label for="saleQty">Quantity</label>
+                  <input type="number" id="saleQty" min="1" value="1" required />
+                </div>
+                <div class="field">
+                  <label for="saleDiscount">Discount ($)</label>
+                  <input type="number" id="saleDiscount" min="0" step="0.01" value="0.00" />
+                </div>
+              </div>
+
+              <button type="submit" class="btn-primary">Dispense & Generate Invoice</button>
+            </div>
+
+            <div class="bill-panel">
+              <h3>Live Invoice Summary</h3>
+              <div class="bill-line">
+                <span>Batch Utilization</span>
+                <strong id="previewUtilPct">0% of batch</strong>
+              </div>
+              <div class="bill-line">
+                <span>Available Stock</span>
+                <strong id="previewStock">—</strong>
+              </div>
+              <div class="bill-line">
+                <span>Gross Amount</span>
+                <span id="previewGross">$0.00</span>
+              </div>
+              <div class="bill-line total">
+                <span>Net Payable</span>
+                <strong id="previewNet">$0.00</strong>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Section 3: Receive Supplier Batch -->
+      <section id="sec-receive" class="section-gap reveal-on-scroll">
+        <div class="sec-title">
+          <span class="sec-num">03 • SUPPLIER INTAKE</span>
+          <h2>Receive Supplier Batch</h2>
+          <p>Adds new medicine batches with manufacturing date, expiry date, and unit pricing validation.</p>
+        </div>
+
+        <div class="card reveal-on-scroll">
+          <form id="receiveForm" class="receive-grid">
+            <div class="field">
+              <label for="receivePO">Purchase Order</label>
+              <select id="receivePO">
+                <option value="">-- Direct Intake --</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="receiveMedicine">Medicine</label>
+              <select id="receiveMedicine" required></select>
+            </div>
+
+            <div class="field">
+              <label for="receiveBatchNo">Batch Number</label>
+              <input type="text" id="receiveBatchNo" placeholder="e.g. B-AMX-2027C" required />
+            </div>
+
+            <div class="field">
+              <label for="receiveQty">Quantity</label>
+              <input type="number" id="receiveQty" min="1" value="40" required />
+            </div>
+
+            <div class="field">
+              <label for="receiveMfg">Manufacturing Date</label>
+              <input type="date" id="receiveMfg" required />
+            </div>
+
+            <div class="field">
+              <label for="receiveExp">Expiry Date</label>
+              <input type="date" id="receiveExp" required />
+            </div>
+
+            <div class="field">
+              <label for="receivePrice">Unit Price ($)</label>
+              <input type="number" id="receivePrice" min="0.01" step="0.01" value="15.00" required />
+            </div>
+
+            <div class="field">
+              <button type="submit" class="btn-dark full-w">Add Batch to Inventory</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Section 4: Analytics Charts -->
+      <section id="sec-charts" class="section-gap reveal-on-scroll">
+        <div class="sec-title">
+          <span class="sec-num">04 • VISUAL ANALYTICS</span>
+          <h2>Expiry Ratios, Stock Levels & Valuation</h2>
+          <p>Interactive charts showing batch health percentages, reorder thresholds, and category share.</p>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card reveal-on-scroll">
+            <div class="card-head">
+              <h3>Expiry Health Ratio</h3>
+              <span id="chartHealthSummary" class="pill-soft">0 Batches</span>
+            </div>
+            <div class="doughnut-wrap">
+              <div class="doughnut-box">
+                <canvas id="expiryDoughnutChart"></canvas>
+                <div class="ring-center">
+                  <strong id="centerSafePct">0%</strong>
+                  <span>VALID</span>
+                </div>
+              </div>
+              <div id="healthLegendList" class="legend-list"></div>
+            </div>
+          </div>
+
+          <div class="card reveal-on-scroll">
+            <div class="card-head">
+              <h3>Stock vs. Min Threshold</h3>
+              <span class="pill-soft">Units</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="stockBarChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card reveal-on-scroll">
+            <div class="card-head">
+              <h3>Category Valuation Share</h3>
+              <span id="topCategoryBadge" class="pill-soft">Top: —</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="categoryChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 5: Active FEFO Stock -->
+      <section id="sec-stock" class="section-gap reveal-on-scroll">
+        <div class="sec-title">
+          <span class="sec-num">05 • FEFO QUEUE</span>
+          <h2>Active Unexpired Stock</h2>
+          <p>Ordered by earliest expiry date with remaining shelf-life percentage and valuation share.</p>
+        </div>
+
+        <div class="card reveal-on-scroll">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Batch #</th>
+                  <th>SKU</th>
+                  <th>Medicine</th>
+                  <th>Category</th>
+                  <th>Expiry Date</th>
+                  <th>Shelf-Life %</th>
+                  <th>Status</th>
+                  <th>Qty</th>
+                  <th>Value Share</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody id="stockTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 6: Batch Disposal Control -->
+      <section id="sec-batches" class="section-gap reveal-on-scroll">
+        <div class="sec-title">
+          <span class="sec-num">06 • BATCH DISPOSAL</span>
+          <h2>Complete Batch Registry & Disposal</h2>
+          <p>Dispose expired or damaged stock safely with automatic audit logging via database trigger.</p>
+        </div>
+
+        <div class="card reveal-on-scroll">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Batch #</th>
+                  <th>Medicine</th>
+                  <th>Mfg Date</th>
+                  <th>Expiry Date</th>
+                  <th>Days Left</th>
+                  <th>Status</th>
+                  <th>Stock Qty</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="allBatchesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 7: Reorder Alerts, Disposal Logs & Invoices -->
+      <section id="sec-audit" class="section-gap reveal-on-scroll">
+        <div class="sec-title">
+          <span class="sec-num">07 • ALERTS & AUDIT TRAIL</span>
+          <h2>Reorder Alerts, Disposals & Recent Invoices</h2>
+          <p>Monitor low-stock thresholds, disposal audit entries, and generated POS invoices.</p>
+        </div>
+
+        <div class="audit-grid">
+          <div class="card reveal-on-scroll">
+            <h3>Reorder Alerts</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Medicine</th>
+                    <th>Fill %</th>
+                    <th>Stock / Min</th>
+                  </tr>
+                </thead>
+                <tbody id="reorderTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card reveal-on-scroll">
+            <h3>Disposal Audit Log</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Batch #</th>
+                    <th>Qty</th>
+                    <th>Reason</th>
+                  </tr>
+                </thead>
+                <tbody id="disposalTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card reveal-on-scroll">
+            <h3>Recent Invoices</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Invoice</th>
+                    <th>Discount</th>
+                    <th>Net Total</th>
+                  </tr>
+                </thead>
+                <tbody id="invoicesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Dawakhana Pharmacy • Zahid • Fakhar</span>
+    </footer>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="app.js"></script>
+</body>
+</html>

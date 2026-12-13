@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dawakhana Pharmacy — Staff Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="loginGate" class="login-gate">
+    <div class="login-card">
+      <img src="dawakhana-logo.png" alt="Dawakhana Pharmacy Logo" class="login-logo" />
+      <span class="hero-kicker">DAWAKHANA PHARMACY • STAFF ACCESS</span>
+      <h2>Sign In to Workspace</h2>
+      <p class="login-sub">Successful login opens your pharmacy workspace in a new browser tab.</p>
+
+      <form id="loginForm" class="login-form">
+        <div class="field">
+          <label for="loginUsername">Username</label>
+          <input type="text" id="loginUsername"  />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="btn-primary full-w">Login</button>
+      </form>
+
+      <div class="demo-accounts">
+        <span>Accounts:</span>
+        <code>zahid</code> (Admin) • <code>fakhar</code> (Manager) • <code>abdullah</code> (Pharmacist)
+      </div>
+
+      <footer class="site-footer" style="border-top:none; padding: 14px 0 0;">
+        <span>Dawakhana Pharmacy • Zahid • Fakhar</span>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="app.js"></script>
+</body>
+</html>
